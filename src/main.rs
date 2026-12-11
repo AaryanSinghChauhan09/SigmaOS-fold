@@ -16,11 +16,22 @@ fn main() -> ExitCode {
         ..Default::default()
     };
     let mut files: Vec<String> = Vec::new();
-    for a in &args {
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].clone();
         match a.as_str() {
             "-b" | "--bytes" => o.bytes = true,
             "-s" | "--spaces" => o.spaces = true,
-            "-w" | "--width" => {}
+            "-w" | "--width" => {
+                i += 1;
+                if i < args.len() {
+                    o.width = args[i].parse().unwrap_or(80);
+                } else {
+                    eprintln!("fold: option requires an argument -- 'w'");
+                    eprintln!("Try 'fold --help' for more information.");
+                    return ExitCode::from(1);
+                }
+            }
             s if s.starts_with("--width=") => o.width = s[8..].parse().unwrap_or(80),
             s if s.starts_with("-w") && s.len() > 2 => o.width = s[2..].parse().unwrap_or(80),
             s if s.starts_with('-') && s.len() > 1 => {
@@ -28,8 +39,9 @@ fn main() -> ExitCode {
                 eprintln!("Try 'fold --help' for more information.");
                 return ExitCode::from(1);
             }
-            _ => files.push(a.clone()),
+            _ => files.push(a),
         }
+        i += 1;
     }
     if files.is_empty() {
         files.push("-".to_string());
