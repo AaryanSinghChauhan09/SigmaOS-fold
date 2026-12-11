@@ -1,0 +1,17 @@
+[component]
+name = "SigmaOS-fold"
+tier = 2
+stability = "stable"
+language = "rust"
+license = "GPL-3.0-or-later"
+description = "fold(1)-compatible utility"
+upstream = []
+
+[contract]
+provides = ["fold"]
+depends_on = []
+
+[maturity]
+status = "Implemented"
+test_evidence = "fold integration tests green"
+next_milestone = "Maintained"
