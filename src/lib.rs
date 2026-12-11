@@ -13,14 +13,17 @@ pub struct FoldOpts {
 /// Wrap `text` per opts; returns folded output (with newlines).
 pub fn fold_text(text: &str, opts: &FoldOpts) -> String {
     let mut out = String::new();
-    for raw_line in text.split('\n') {
-        // each split piece is a line without '\n'; last piece may be partial
-        wrap_line(raw_line, opts, &mut out);
-        out.push('\n');
+    let trailing_nl = text.ends_with('\n');
+    let mut pieces: Vec<&str> = text.split('\n').collect();
+    if trailing_nl {
+        pieces.pop(); // phantom piece after final newline
     }
-    // split produces trailing empty for text ending in \n — remove one extra newline
-    if text.ends_with('\n') {
-        out.pop();
+    for (i, raw_line) in pieces.iter().enumerate() {
+        wrap_line(raw_line, opts, &mut out);
+        // a newline follows every piece except an unterminated last line
+        if i + 1 < pieces.len() || trailing_nl {
+            out.push('\n');
+        }
     }
     out
 }
