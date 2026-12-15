@@ -4,7 +4,7 @@
 //! getopt_long emulation with permutation, `-w`/digit-suffix widths,
 //! `xdectoumax` diagnostics, per-file folding, `-` standard input.
 
-use sigmaos_fold::{fold_bytes, parse_width, WidthError};
+use sigmaos_fold::{fold_bytes, parse_width, quote_locale, quotef, WidthError};
 use std::env;
 use std::ffi::OsString;
 use std::fs::File;
@@ -53,54 +53,6 @@ fn try_help() -> ! {
     std::process::exit(1);
 }
 
-fn fatal(msg: &str) -> ! {
-    eprintln!("{}: {}", prog(), msg);
-    std::process::exit(1);
-}
-
-/// quotef(): shell-escape style — raw when simple, '…' otherwise.
-fn quotef(name: &[u8]) -> String {
-    let simple = name
-        .iter()
-        .all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'/' | b'+'));
-    if simple && !name.is_empty() {
-        String::from_utf8_lossy(name).into_owned()
-    } else {
-        let inner: String = name
-            .iter()
-            .flat_map(|&b| {
-                if b == b'\'' {
-                    "'\\''".chars().collect::<Vec<_>>()
-                } else {
-                    vec![b as char]
-                }
-            })
-            .collect();
-        format!("'{}'", inner)
-    }
-}
-
-/// lquote(): locale quoting style ‘…’ used by xdectoint diagnostics.
-fn lquote(name: &[u8]) -> String {
-    let mut s = String::from("‘");
-    for &b in name {
-        match b {
-            b'\t' => s.push_str("\\t"),
-            b'\n' => s.push_str("\\n"),
-            b'\r' => s.push_str("\\r"),
-            0x08 => s.push_str("\\b"),
-            0x07 => s.push_str("\\a"),
-            0x0b => s.push_str("\\v"),
-            0x0c => s.push_str("\\f"),
-            0x5c => s.push_str("\\\\"),
-            0x20..=0x7e => s.push(b as char),
-            _ => s.push_str(&format!("\\{:03o}", b)),
-        }
-    }
-    s.push('’');
-    s
-}
-
 fn os_msg(e: &io::Error) -> String {
     let s = e.to_string();
     match s.rfind(" (os error ") {
@@ -115,13 +67,18 @@ fn getopt_error(msg: String) -> ! {
 }
 
 fn width_error(arg: &[u8], kind: WidthError) -> ! {
-    let quoted = lquote(arg);
-    let suffix = match kind {
-        WidthError::Invalid => String::new(),
-        WidthError::OutOfRange => ": Numerical result out of range".to_string(),
-        WidthError::TooLarge => ": Value too large for defined data type".to_string(),
+    let suffix: &[u8] = match kind {
+        WidthError::Invalid => b"",
+        WidthError::OutOfRange => b": Numerical result out of range",
+        WidthError::TooLarge => b": Value too large for defined data type",
     };
-    fatal(&format!("invalid number of columns: {}{}", quoted, suffix));
+    let mut m = prog().into_bytes();
+    m.extend_from_slice(b": invalid number of columns: ");
+    m.extend_from_slice(&quote_locale(arg));
+    m.extend_from_slice(suffix);
+    m.push(b'\n');
+    let _ = io::stderr().write_all(&m);
+    std::process::exit(1);
 }
 
 struct Opts {
@@ -306,6 +263,16 @@ fn parse_args(args: &[OsString]) -> Opts {
 
 /// Fold one file to stdout; returns false on error (GNU continues
 /// with remaining files and exits 1 at the end).
+fn file_error(name: &[u8], e: &io::Error) {
+    let mut m = prog().into_bytes();
+    m.extend_from_slice(b": ");
+    m.extend_from_slice(&quotef(name));
+    m.extend_from_slice(b": ");
+    m.extend_from_slice(os_msg(e).as_bytes());
+    m.push(b'\n');
+    let _ = io::stderr().write_all(&m);
+}
+
 fn fold_file(name: &[u8], width: usize, bytes: bool, spaces: bool, out: &mut impl Write) -> bool {
     let data = if name == b"-" {
         let mut v = Vec::new();
@@ -319,13 +286,13 @@ fn fold_file(name: &[u8], width: usize, bytes: bool, spaces: bool, out: &mut imp
             Ok(mut f) => {
                 let mut v = Vec::new();
                 if let Err(e) = f.read_to_end(&mut v) {
-                    eprintln!("{}: {}: {}", prog(), quotef(name), os_msg(&e));
+                    file_error(name, &e);
                     return false;
                 }
                 v
             }
             Err(e) => {
-                eprintln!("{}: {}: {}", prog(), quotef(name), os_msg(&e));
+                file_error(name, &e);
                 return false;
             }
         }
