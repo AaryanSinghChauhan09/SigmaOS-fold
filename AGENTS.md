@@ -23,4 +23,6 @@ cargo fmt --check
 
 ## Component notes
 
-- fold(1)-compatible utility
+- fold(1)-compatible line wrapper
+- Byte-faithful port of GNU fold.c rescan loop; no regex/unicode deps
+- Fidelity target: byte-identical observable behaviour vs GNU fold 9.4
