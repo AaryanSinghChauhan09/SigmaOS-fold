@@ -115,7 +115,17 @@ const LONGOPTS: &[(&str, LongKind, bool)] = &[
     ("version", LongKind::Version, false),
 ];
 
-fn resolve_long(name: &[u8]) -> Result<(LongKind, bool), String> {
+fn canonical_name(k: LongKind) -> &'static str {
+    match k {
+        LongKind::Bytes => "bytes",
+        LongKind::Spaces => "spaces",
+        LongKind::Width => "width",
+        LongKind::Help => "help",
+        LongKind::Version => "version",
+    }
+}
+
+fn resolve_long(name: &[u8], disp: &[u8]) -> Result<(LongKind, bool), String> {
     let n = String::from_utf8_lossy(name);
     let mut found: Option<(LongKind, bool)> = None;
     let mut count = 0usize;
@@ -129,7 +139,7 @@ fn resolve_long(name: &[u8]) -> Result<(LongKind, bool), String> {
     match (count, found) {
         (0, _) => Err(format!(
             "unrecognized option '--{}'",
-            String::from_utf8_lossy(name)
+            String::from_utf8_lossy(disp)
         )),
         (1, Some(f)) => Ok(f),
         _ => {
@@ -140,7 +150,7 @@ fn resolve_long(name: &[u8]) -> Result<(LongKind, bool), String> {
                 .collect();
             Err(format!(
                 "option '--{}' is ambiguous; possibilities: {}",
-                String::from_utf8_lossy(name),
+                String::from_utf8_lossy(disp),
                 poss.join(" ")
             ))
         }
@@ -189,7 +199,7 @@ fn parse_args(args: &[OsString]) -> Opts {
                     Some(p) => (&body[..p], Some(&body[p + 1..])),
                     None => (body, None),
                 };
-                let (kind, has_arg) = match resolve_long(name) {
+                let (kind, has_arg) = match resolve_long(name, body) {
                     Ok(k) => k,
                     Err(e) => getopt_error(e),
                 };
@@ -212,7 +222,7 @@ fn parse_args(args: &[OsString]) -> Opts {
                     if inline.is_some() {
                         getopt_error(format!(
                             "option '--{}' doesn't allow an argument",
-                            String::from_utf8_lossy(name)
+                            canonical_name(kind)
                         ));
                     }
                     None
