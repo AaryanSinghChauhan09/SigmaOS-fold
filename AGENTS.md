@@ -26,3 +26,7 @@ cargo fmt --check
 - fold(1)-compatible line wrapper
 - Byte-faithful port of GNU fold.c rescan loop; no regex/unicode deps
 - Fidelity target: byte-identical observable behaviour vs GNU fold 9.4
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-fold-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
