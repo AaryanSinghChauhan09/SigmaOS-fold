@@ -1,6 +1,6 @@
 ---
 name: sigmaos-fold-maintenance
-description: Maintain SigmaOS-fold (system): fold(1)-compatible utility
+description: "Maintain SigmaOS-fold (system): fold(1)-compatible utility"
 ---
 
 # SigmaOS-fold Maintenance & Parity Skill
