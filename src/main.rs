@@ -213,7 +213,7 @@ fn parse_args(args: &[OsString]) -> Opts {
                             } else {
                                 getopt_error(format!(
                                     "option '--{}' requires an argument",
-                                    String::from_utf8_lossy(name)
+                                    canonical_name(kind)
                                 ));
                             }
                         }
