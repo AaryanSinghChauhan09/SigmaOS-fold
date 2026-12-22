@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  fold
+- Provides:  `fold`
 - Depends on:  
 - Interconnect hook: `tools-sigmaos.sh`
 
